@@ -1,0 +1,86 @@
+
+#define TRIG_PIN 26
+#define ECHO_PIN 32
+#define LDR_PIN 34
+#define LED_PIN 25
+
+// Calibrate this value using your LDR readings
+int darknessThreshold = 2500;
+
+const float DISTANCE_LIMIT = 150.0;
+
+const int LOW_BRIGHTNESS = 77;   // 30%
+const int FULL_BRIGHTNESS = 255; // 100%
+
+void setup() {
+  Serial.begin(115200);
+
+  pinMode(TRIG_PIN, OUTPUT);
+  pinMode(ECHO_PIN, INPUT);
+  pinMode(LDR_PIN, INPUT);
+  pinMode(LED_PIN, OUTPUT);
+
+  analogReadResolution(12);
+  analogWriteResolution(LED_PIN, 8);
+
+  digitalWrite(TRIG_PIN, LOW);
+  analogWrite(LED_PIN, 0);
+
+  Serial.println("SMART LIGHTING SYSTEM READY");
+}
+
+void loop() {
+
+  // Ultrasonic distance measurement
+  digitalWrite(TRIG_PIN, LOW);
+  delayMicroseconds(2);
+
+  digitalWrite(TRIG_PIN, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG_PIN, LOW);
+
+  long duration = pulseIn(ECHO_PIN, HIGH, 30000);
+
+  float distance = 9999;
+
+  if (duration > 0) {
+    distance = duration * 0.343 / 2.0;
+  }
+
+  // Read LDR
+  int lightValue = analogRead(LDR_PIN);
+
+  bool isNight = (lightValue > darknessThreshold);
+
+  bool objectDetected =
+    (duration > 0 && distance <= DISTANCE_LIMIT);
+
+  int brightness = 0;
+
+  if (!isNight) {
+    brightness = 0;
+    Serial.println("DAYTIME - LED OFF");
+  }
+  else if (objectDetected) {
+    brightness = FULL_BRIGHTNESS;
+    Serial.println("NIGHT + OBJECT DETECTED - FULL BRIGHTNESS");
+  }
+  else {
+    brightness = LOW_BRIGHTNESS;
+    Serial.println("NIGHT + NO OBJECT - LOW BRIGHTNESS");
+  }
+
+  analogWrite(LED_PIN, brightness);
+
+  Serial.print("LDR: ");
+  Serial.print(lightValue);
+
+  Serial.print(" | Distance: ");
+  Serial.print(distance);
+  Serial.print(" mm");
+
+  Serial.print(" | LED PWM: ");
+  Serial.println(brightness);
+
+  delay(150);
+}
